@@ -1,0 +1,160 @@
+# pixeltable 0.7.26 (this folder's uv.lock), 2026-11-24: the notebook executed with nbconvert in a scratch Pixeltable home. No model calls. Local paths shortened.
+In [1]:
+!uv sync
+Out:
+[2mResolved [1m150 packages[0m [2min 4ms[0m[0m
+[2mAudited [1m141 packages[0m [2min 15ms[0m[0m
+
+
+In [2]:
+import pixeltable as pxt
+
+# Start fresh: drop the tables from any earlier run.
+pxt.drop_dir('inserts_demo', force=True, if_not_exists='ignore')
+Out:
+Connected to Pixeltable database at: postgresql+psycopg://postgres:***@/pixeltable?host=…
+
+
+In [3]:
+!sed -n '7,12p' schema.py
+Out:
+class SellerNotes(BaseModel):
+    """What a seller types in with a listing."""
+
+    brand: str
+    year_bought: int
+    has_original_box: bool
+
+
+In [4]:
+!sed -n '15,22p' schema.py
+Out:
+TableModel = pxt.model_base()
+
+
+class Listings(TableModel, name='listings'):
+    name: pxt.String
+    photo: pxt.Image
+    clip: pxt.Video
+    notes: pxt.Json[SellerNotes]
+
+
+In [5]:
+!pxt schema diff schema.py inserts_demo
+Out:
++ inserts_demo/listings    create
+
+Plan: 1 create, 0 update, 0 unchanged, 0 extra  |  0 destructive
+
+
+In [6]:
+!pxt schema update schema.py inserts_demo -f
+Out:
+created   inserts_demo/listings
+
+
+In [7]:
+BASE = 'https://raw.githubusercontent.com/apreshill/pixeltable-marketplace/main/samples/'
+CLIP = 'https://raw.githubusercontent.com/pixeltable/pixeltable/main/tests/data/videos/bangkok_half_res.mp4'
+notes = {'brand': 'Lumina', 'year_bought': 2021, 'has_original_box': False}
+row = {'name': 'desk lamp', 'photo': BASE + 'desk-lamp-1.jpg', 'clip': CLIP, 'notes': notes}
+
+listings = pxt.get_table('inserts_demo.listings')
+listings.insert([row])
+Out:
+Inserted 1 row with 0 errors in 0.63 s (1.59 rows/s)
+
+1 row inserted.
+
+In [8]:
+from pathlib import Path
+
+Path('uploads').mkdir(exist_ok=True)
+Path('uploads/guitar-1.jpg').write_text('this is text, not a photo\n')
+
+rows = [
+    {'name': 'film camera', 'photo': BASE + 'film-camera-1.jpg', 'clip': CLIP, 'notes': notes},
+    {'name': 'cruiser bike', 'photo': BASE + 'cruiser-bike-1.jpg', 'clip': CLIP, 'notes': notes},
+    {'name': 'guitar', 'photo': 'uploads/guitar-1.jpg', 'clip': CLIP, 'notes': notes},
+]
+try:
+    listings.insert(rows)
+except pxt.Error as e:
+    print(str(e).splitlines()[0])  # the error, without the rows
+listings.count()
+Out:
+Not a valid image: …/uploads/guitar-1.jpg
+
+1
+
+In [9]:
+try:
+    listings.insert([{**row, 'notes': {**notes, 'year_bought': 'last year'}}])
+except pxt.Error as e:
+    print(str(e).splitlines()[0])  # the error, without the row
+listings.count()
+Out:
+Error in column notes: expected int, got str
+
+1
+
+In [10]:
+!sed -n '3,20p' backfill.py
+Out:
+import pixeltable as pxt
+
+BASE = 'https://raw.githubusercontent.com/apreshill/pixeltable-marketplace/main/samples/'
+CLIP = 'https://raw.githubusercontent.com/pixeltable/pixeltable/main/tests/data/videos/bangkok_half_res.mp4'
+
+listings = pxt.get_table('inserts_demo.listings')
+
+row = {
+    'name': 'salt lamp',
+    'photo': BASE + 'salt-lamp-1.jpg',
+    'clip': CLIP,
+    'notes': {'brand': 'Lumina', 'year_bought': 2019},  # no has_original_box
+}
+try:
+    listings.insert([row])
+except pxt.Error as e:
+    print(str(e).splitlines()[0])  # the error, without the row
+print('rows:', listings.count())
+
+
+In [11]:
+!python backfill.py
+Out:
+Connected to Pixeltable database at: postgresql+psycopg://postgres:***@/pixeltable?host=…
+
+Error in column notes: missing required key: 'has_original_box'
+rows: 1
+
+
+In [12]:
+rows[2]['photo'] = BASE + 'guitar-1.jpg'
+listings.insert(rows)
+Out:
+Inserted 3 rows with 0 errors in 0.28 s (10.61 rows/s)
+
+3 rows inserted.
+
+In [13]:
+listings.select(listings.name, listings.photo, listings.clip, listings.notes).collect()
+Out:
+           name                                              photo  \
+0     desk lamp  <PIL.JpegImagePlugin.JpegImageFile image mode=...   
+1   film camera  <PIL.JpegImagePlugin.JpegImageFile image mode=...   
+2  cruiser bike  <PIL.JpegImagePlugin.JpegImageFile image mode=...   
+3        guitar  <PIL.JpegImagePlugin.JpegImageFile image mode=...   
+
+                                                clip  \
+0  …/file_cache/bangkok_half_res.mp4   
+1  …/file_cache/bangkok_half_res.mp4   
+2  …/file_cache/bangkok_half_res.mp4   
+3  …/file_cache/bangkok_half_res.mp4   
+
+                                               notes  
+0  {'brand': 'Lumina', 'year_bought': 2021, 'has_...  
+1  {'brand': 'Lumina', 'year_bought': 2021, 'has_...  
+2  {'brand': 'Lumina', 'year_bought': 2021, 'has_...  
+3  {'brand': 'Lumina', 'year_bought': 2021, 'has_...  

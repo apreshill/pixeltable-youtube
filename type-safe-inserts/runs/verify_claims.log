@@ -1,0 +1,95 @@
+# runs/verify_claims.py, 2026-11-24, run from an empty scratch folder in a sandbox Pixeltable home (pxt-sandbox.sh). No model calls. Local paths shortened to <sandbox> and <scratch>.
+
+## pixeltable 0.7.25
+[pxt-sandbox] pixeltable 0.7.25, PIXELTABLE_HOME=<sandbox>/.pxt-home, daemon port 56697
+pixeltable 0.7.25
+Created directory 'verify_claims'.
+
+--- 1. what pxt.Json[SellerNotes] refuses on insert, and what Pydantic does with the same dict
+Created table 'notes'.
+insert, a numeric string for an int: RequestError: Error in column notes: expected int, got str
+SellerNotes.model_validate, a numeric string for an int: OK brand='Lumina' year_bought=2021 has_original_box=False
+insert, an extra key: RequestError: Error in column notes: unexpected key: 'color'
+SellerNotes.model_validate, an extra key: OK brand='Lumina' year_bought=2021 has_original_box=False
+insert, a missing key: RequestError: Error in column notes: missing required key: 'has_original_box'
+SellerNotes.model_validate, a missing key: ValidationError: 1 validation error for SellerNotes
+
+--- 2. the caveat: validators, Literal values, and defaults
+Created table 'caveats'.
+Inserted 1 row with 0 errors in 0.00 s (345.98 rows/s)
+insert, a value its validator rejects: OK UpdateStatus(updated_cols=[], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=1, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+Inserted 1 row with 0 errors in 0.00 s (547.48 rows/s)
+insert, a value outside the Literal: OK UpdateStatus(updated_cols=[], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=1, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+Inserted 1 row with 0 errors in 0.00 s (607.84 rows/s)
+insert, a field with a default left out: OK UpdateStatus(updated_cols=[], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=1, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+Literal: stored {'brand': 'Lumina', 'condition': 'barely used', 'year_bought': 2021} | model_validate raises: Input should be 'new', 'like new', 'good' or 'fair' [type=literal_error, input_value='barely used', input_type=str]
+default: stored {'brand': 'Lumina', 'condition': 'good'} | model_validate gives Checked(brand='Lumina', condition='good', year_bought=2020)
+validator: stored {'brand': '  ', 'condition': 'good', 'year_bought': 2021} | model_validate raises: Value error, brand is blank [type=value_error, input_value='  ', input_type=str]
+
+--- 3. a Video column validates the media file too
+Created table 'clips'.
+insert, a text file named .mp4: RequestError: Not a valid video: <scratch>/text.mp4
+
+--- 4. the same bad notes in a plain pxt.Json column, with no model
+Created table 'plain'.
+Inserted 1 row with 0 errors in 0.00 s (491.12 rows/s)
+insert, a string for year_bought: OK UpdateStatus(updated_cols=[], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=1, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+                                                                        notes
+0  {'brand': 'Lumina', 'year_bought': 'last year', 'has_original_box': False}
+
+--- 5. what update checks
+Created table 'listings'.
+Inserted 1 row with 0 errors in 0.02 s (50.39 rows/s)
+update notes, wrong type: RequestError: The literal value {'brand': 'Lumina', 'year_bought': 'last year', 'has_original_box': False} is not compatible with the type `Json[{'brand': String, 'year_bought': Int, 'has_original_box': Bool}]` of 
+update photo, a path that does not exist: RequestError: The literal value 'nope.jpg' is not compatible with the type `Image` of column 'photo'
+update photo, a text file named .jpg: OK UpdateStatus(updated_cols=['listings.photo'], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=1, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+        name photo_errortype
+0  desk lamp            None
+read the photo after that update: UnidentifiedImageError: cannot identify image file '<sandbox>/.pxt-home/media/25ede9be6e334e
+
+## pixeltable 0.7.26 (the version this folder's uv.lock resolves)
+[pxt-sandbox] pixeltable 0.7.26, PIXELTABLE_HOME=<sandbox>/.pxt-home, daemon port 56994
+pixeltable 0.7.26
+Created directory 'verify_claims'.
+
+--- 1. what pxt.Json[SellerNotes] refuses on insert, and what Pydantic does with the same dict
+Created table 'notes'.
+insert, a numeric string for an int: RequestError: Error in column notes: expected int, got str
+SellerNotes.model_validate, a numeric string for an int: OK brand='Lumina' year_bought=2021 has_original_box=False
+insert, an extra key: RequestError: Error in column notes: unexpected key: 'color'
+SellerNotes.model_validate, an extra key: OK brand='Lumina' year_bought=2021 has_original_box=False
+insert, a missing key: RequestError: Error in column notes: missing required key: 'has_original_box'
+SellerNotes.model_validate, a missing key: ValidationError: 1 validation error for SellerNotes
+
+--- 2. the caveat: validators, Literal values, and defaults
+Created table 'caveats'.
+Inserted 1 row with 0 errors in 0.00 s (393.66 rows/s)
+insert, a value its validator rejects: OK UpdateStatus(updated_cols=[], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=1, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+Inserted 1 row with 0 errors in 0.00 s (559.49 rows/s)
+insert, a value outside the Literal: OK UpdateStatus(updated_cols=[], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=1, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+Inserted 1 row with 0 errors in 0.00 s (632.51 rows/s)
+insert, a field with a default left out: OK UpdateStatus(updated_cols=[], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=1, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+Literal: stored {'brand': 'Lumina', 'condition': 'barely used', 'year_bought': 2021} | model_validate raises: Input should be 'new', 'like new', 'good' or 'fair' [type=literal_error, input_value='barely used', input_type=str]
+default: stored {'brand': 'Lumina', 'condition': 'good'} | model_validate gives Checked(brand='Lumina', condition='good', year_bought=2020)
+validator: stored {'brand': '  ', 'condition': 'good', 'year_bought': 2021} | model_validate raises: Value error, brand is blank [type=value_error, input_value='  ', input_type=str]
+
+--- 3. a Video column validates the media file too
+Created table 'clips'.
+insert, a text file named .mp4: RequestError: Not a valid video: <scratch>/text.mp4
+
+--- 4. the same bad notes in a plain pxt.Json column, with no model
+Created table 'plain'.
+Inserted 1 row with 0 errors in 0.00 s (528.61 rows/s)
+insert, a string for year_bought: OK UpdateStatus(updated_cols=[], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=1, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+                                                                        notes
+0  {'brand': 'Lumina', 'year_bought': 'last year', 'has_original_box': False}
+
+--- 5. what update checks
+Created table 'listings'.
+Inserted 1 row with 0 errors in 0.02 s (47.43 rows/s)
+update notes, wrong type: RequestError: Column 'notes': the value {'brand': 'Lumina', 'year_bought': 'last year', 'has_original_box': False} has type `Json[{'brand': String, 'year_bought': String, 'has_original_box': Bool}, closed=True]`, w
+update photo, a path that does not exist: RequestError: Column 'photo': the value 'nope.jpg' has type `String`, which is not compatible with the column type `Image`
+update photo, a text file named .jpg: OK UpdateStatus(updated_cols=['listings.photo'], cols_with_excs=[], rows=None, row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=1, num_excs=0, skipped_rows=0), cascade_row_count_stats=RowCountStats(inserted_rows=0, deleted_rows=0, updated_rows=0, num_excs=0, skipped_rows=0))
+        name photo_errortype
+0  desk lamp            None
+read the photo after that update: UnidentifiedImageError: cannot identify image file '<sandbox>/.pxt-home/media/7684913d605

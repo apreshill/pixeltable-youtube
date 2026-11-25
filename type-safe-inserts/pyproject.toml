@@ -1,0 +1,24 @@
+[project]
+name = "type-safe-inserts"
+version = "0.1.0"
+description = "Make a Pydantic model a column type in Pixeltable, next to image and video columns, so every insert is checked against them, from any script."
+requires-python = ">=3.11"
+dependencies = [
+    "pixeltable>=0.7.25",
+    "pydantic>=2.14.4",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "ipywidgets>=8.1.9",
+    "jupyterlab>=4.6.6",
+]
+
+[[tool.pixeltable.database]]
+# The local database. vars.<name> sets the value of the ConfigVar called <name>, for example:
+# vars.media_dest = 's3://bucket/prefix'
+# A hosted database gets a second entry, with name = 'pxt://org:db'.

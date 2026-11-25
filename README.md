@@ -86,10 +86,12 @@ Each video has its own README with recipes, expected output, and troubleshooting
 - [`rerun-failures`](rerun-failures/README.md)
 - [`brand-studio`](brand-studio/README.md)
 - [`off-label-doors`](off-label-doors/README.md)
+- [`otel-tracing`](otel-tracing/README.md)
 - [`media-to-llm`](media-to-llm/README.md)
 - [`check-llm-output`](check-llm-output/README.md)
 - [`keep-failed-answers`](keep-failed-answers/README.md)
 - [`trace-answers-to-media`](trace-answers-to-media/README.md)
+- [`type-safe-inserts`](type-safe-inserts/README.md)
 
 ## Expected Output
 
@@ -179,6 +181,11 @@ pixeltable-youtube/
     off-label-doors.ipynb
     schema.py
     udfs.py
+  otel-tracing/
+    README.md
+    otel-tracing.ipynb
+    schema.py
+    schema_low.py
 ```
 
 The local Pixeltable catalog is under `~/.pixeltable`. It is not stored in this repo.
@@ -211,7 +218,9 @@ In `simpler-rag`, run the notebook from the top. The reset cell after `uv sync` 
 - [`nemotron-transcribe` README](nemotron-transcribe/README.md)
 - [`rerun-failures` README](rerun-failures/README.md)
 - [`off-label-doors` README](off-label-doors/README.md)
+- [`otel-tracing` README](otel-tracing/README.md)
 - [`media-to-llm` README](media-to-llm/README.md)
 - [`check-llm-output` README](check-llm-output/README.md)
 - [`keep-failed-answers` README](keep-failed-answers/README.md)
 - [`trace-answers-to-media` README](trace-answers-to-media/README.md)
+- [`type-safe-inserts` README](type-safe-inserts/README.md)

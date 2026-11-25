@@ -53,8 +53,8 @@ TableModel = pxt.model_base()
 class AssetGen(TableModel, name='asset_gen'):
     """Prompt in, generated image out, using the built-in OpenAI function."""
 
-    name: pxt.Required[pxt.String]
-    gen_prompt: pxt.Required[pxt.String]
+    name: pxt.String
+    gen_prompt: pxt.String
 
     image = pxtf.openai.image_generations(
         gen_prompt, model=GEN_MODEL, model_kwargs={'size': GEN_SIZE}

@@ -142,7 +142,7 @@ Open `image-evals-simpler.ipynb`. In Jupyter, Cursor, or VS Code, pick the `simp
 
 ### When Installing Dependencies
 
-`uv sync` creates `simpler-img-evals/.venv` and installs Pixeltable 0.7.24, plus OpenAI, Google GenAI, Pillow, and Jupyter.
+`uv sync` creates `simpler-img-evals/.venv` and installs Pixeltable 0.7.26, plus OpenAI, Google GenAI, Pillow, and Jupyter.
 
 ### When Applying the Schema
 
@@ -261,7 +261,7 @@ Another virtual environment is active in the shell that started Jupyter or your 
 
 ### Dependencies
 
-- Pixeltable 0.7.24. Tables, computed columns, views, and `pxt schema`.
+- Pixeltable 0.7.26. Tables, computed columns, views, and `pxt schema`.
 - OpenAI. Text-to-image generation and the vision judge.
 - Google GenAI. Image edits.
 - Pillow. Image values in the edit helper.
