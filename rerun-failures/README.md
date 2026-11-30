@@ -2,8 +2,6 @@
 
 This notebook runs 1,673 photos through one Pixeltable table. 59 photos fail to get a color, for three different reasons, and 32 more fail to get an embedding. The run keeps going past every failure, saves each error on its row, and then reruns only the photos that failed.
 
-Developers raise this problem in the issue trackers of their batch tools: one failed item [fails the whole job](https://github.com/ray-project/ray/issues/59194), and running the job again [costs too much](https://github.com/Eventual-Inc/Daft/issues/5726). The notebook keeps a run going past failures, picks it back up after it stops, and reruns only the photos that failed.
-
 ## Overview
 
 1. By default, an insert saves all of its rows or none, so one failed photo means none of the batch is saved.
@@ -15,8 +13,8 @@ Developers raise this problem in the issue trackers of their batch tools: one fa
 | Failure | Photos | Fix |
 |---|---|---|
 | Timeout, from the stand-in | 30 (about 1 in 50) | retry with `recompute_columns(..., errors_only=True)` |
-| Grayscale photo | 28 | change the column in `schema_rgb.py`, then retry with `pxt recompute ... --errors-only` |
 | Not an image | 1 | delete the row |
+| Grayscale photo | 28 | change the column in `schema_rgb.py`, then retry with `pxt recompute ... --errors-only` |
 | Embedding timeout, from the stand-in | 32 (about 1 in 50) | `update` the column to its own value where the embedding is missing |
 
 ## Technical Architecture
@@ -97,7 +95,7 @@ In row 0 the expression average_color(image) encountered exception TypeError:
 cannot unpack non-iterable numpy.float64 object
 ```
 
-After you stop the chunked insert, `photos.count()` prints 200 for each chunk that finished, such as `1000`. The resume prints `Inserted 0 rows with 0 errors; skipped 200 existing rows` for each of those chunks, then inserts the rest.
+After you stop the chunked insert, `photos.count()` prints 200 for each chunk that finished, such as `600`. The resume prints `Inserted 0 rows with 0 errors; skipped 200 existing rows` for each of those chunks, then inserts the rest.
 
 After all 1,673 photos are in, the failures grouped by error type look like this:
 
@@ -109,13 +107,13 @@ After all 1,673 photos are in, the failures grouped by error type look like this
 3                 NaN    1614
 ```
 
-The first `errors_only=True` retry reruns 59 rows, not 1,673. After it, the timeouts are gone and 1,644 photos have a color. `pxt errors rerun_demo/photos --col avg_color` then lists the 29 failures left and ends with this line:
+The first `errors_only=True` retry reruns 59 rows, not 1,673. After it, the timeouts are gone and 1,644 photos have a color. Deleting `bad_image.JPEG` leaves 1,672 photos. `pxt errors rerun_demo/photos --col avg_color` then lists the 28 grayscale photos and ends with this line:
 
 ```
-next: pxt recompute rerun_demo/photos avg_color --errors-only -f  # reruns 29 failed cells of avg_color and the columns that depend on it
+next: pxt recompute rerun_demo/photos avg_color --errors-only -f  # reruns 28 failed cells of avg_color and the columns that depend on it
 ```
 
-After `schema_rgb.py`, the notebook runs that command. It reruns 29 rows: the 28 grayscale photos and `bad_image.JPEG`, which fails again. Deleting `bad_image.JPEG` leaves 1,672 photos and 0 failures.
+After `schema_rgb.py`, the notebook runs that command. It reruns the 28 grayscale photos, and all 1,672 photos have a color.
 
 After that, 32 photos have no embedding. The `update` re-embeds them, and the count of photos missing an embedding drops to 0.
 
