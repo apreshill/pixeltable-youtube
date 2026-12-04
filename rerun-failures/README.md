@@ -5,10 +5,10 @@ This notebook runs 1,673 photos through one Pixeltable table. 59 photos fail to 
 ## Overview
 
 1. By default, an insert saves all of its rows or none, so one failed photo means none of the batch is saved.
-2. `on_error='ignore'`, with photos inserted 200 at a time, keeps going past failures. If the run stops, the chunks that finished stay saved. `insert(..., if_exists='ignore')` skips rows whose primary key is already in the table, so running that insert again is safe.
+2. `insert(rows, on_error='ignore')` keeps going past failures: every photo gets its row, and each failure is saved on its row. `insert(..., if_exists='ignore')` skips rows whose primary key is already in the table and computes nothing for them, so running that insert again is safe.
 3. `avg_color.errortype` and `avg_color.errormsg` show which photos failed and why. `pxt errors rerun_demo/photos --col avg_color` lists the failures from the command line, each with its message, and its `next:` line gives the command that reruns them.
-4. `recompute_columns('avg_color', errors_only=True)` in Python, or `pxt recompute rerun_demo/photos avg_color --errors-only -f` from the command line, reruns only the failed rows, along with the columns built on them. The notebook shows both.
-5. `embedding(idx='photo_embedding') == None` finds the photos the embedding index failed on, and `update({'image': photos.image}, where=missing, cascade=False)` embeds only those photos again. `recompute_columns` works on columns, not indexes, and `pxt errors` doesn't list embedding failures.
+4. `recompute_columns('avg_color', errors_only=True)` in Python, or `pxt recompute rerun_demo/photos avg_color --errors-only -f` from the command line, reruns only the failed rows, along with the columns built on them. The notebook shows both. Rerunning the columns built on a column is called cascading, and it's the default: `--no-cascade` on the command line, or `cascade=False` in Python, turns it off. `pxt recompute ... -n` shows what a recompute would rerun, without running it.
+5. `embedding(idx='photo_embedding') == None` finds the photos the embedding index failed on, and `update({'image': photos.image}, where=missing, cascade=False)` embeds only those photos again. An update cascades too, so without `cascade=False` it would also rerun `avg_color` and `color` on those photos. `recompute_columns` works on columns, not indexes, and `pxt errors` doesn't list embedding failures.
 
 | Failure | Photos | Fix |
 |---|---|---|
@@ -84,7 +84,7 @@ Open `rerun-failures.ipynb` and pick the `rerun-failures` kernel.
 
 ### 5. Run the Notebook
 
-Run it from top to bottom. The chunked insert takes 15 to 25 seconds in all, because it downloads all 1,673 photos. To see a stopped run, interrupt that cell after a few chunks, then run the next cells. The resume cell calls `insert_in_chunks(rows)` again, and `if_exists='ignore'` skips the photos already in the table.
+Run it from top to bottom. The insert of all 1,673 photos takes about 20 seconds, because it downloads every photo.
 
 ## Expected Output
 
@@ -95,9 +95,9 @@ In row 0 the expression average_color(image) encountered exception TypeError:
 cannot unpack non-iterable numpy.float64 object
 ```
 
-After you stop the chunked insert, `photos.count()` prints 200 for each chunk that finished, such as `600`. The resume prints `Inserted 0 rows with 0 errors; skipped 200 existing rows` for each of those chunks, then inserts the rest.
+The insert with `on_error='ignore'` prints `Inserted 1673 rows with 152 errors across 4 columns`, and `photos.count()` prints `1673`. Running it again with `if_exists='ignore'` prints `Inserted 0 rows with 0 errors; skipped 1673 existing rows`.
 
-After all 1,673 photos are in, the failures grouped by error type look like this:
+The failures grouped by error type look like this:
 
 ```
   avg_color_errortype  photos
@@ -113,11 +113,16 @@ The first `errors_only=True` retry reruns 59 rows, not 1,673. After it, the time
 next: pxt recompute rerun_demo/photos avg_color --errors-only -f  # reruns 28 failed cells of avg_color and the columns that depend on it
 ```
 
-After `schema_rgb.py`, the notebook runs that command. It reruns the 28 grayscale photos, and all 1,672 photos have a color.
+After `schema_rgb.py`, the notebook first previews that command with `-n`, with and without `--no-cascade`:
 
-After that, 32 photos have no embedding. The `update` re-embeds them, and the count of photos missing an embedding drops to 0.
+```
+would recompute avg_color on rerun_demo/photos over the rows with errors, plus the dependent columns in this table and all of its views
+would recompute avg_color on rerun_demo/photos over the rows with errors
+```
 
-If you stop the chunked insert partway, the timeout count can come out a few lower. The stand-in remembers every photo it timed out, including photos in the chunk you stopped, and it times out each photo only once.
+Then it runs the command, which prints `recomputed photos.color, photos.avg_color on rerun_demo/photos: 28 rows updated`. Neither `avg_color` nor `color` has an error left, and all 1,672 photos have a color.
+
+After that, 32 photos have no embedding. The `update` with `cascade=False` re-embeds them, its `updated_cols` is `['photos.image']`, and the count of photos missing an embedding drops to 0.
 
 ## File Layout
 
@@ -151,8 +156,4 @@ The stand-ins remember which photos they timed out only while the notebook kerne
 
 ### Duplicate primary key on insert
 
-A row with that `name` is already in the table. The chunked insert and the rerun pass `if_exists='ignore'`, which skips those rows. A plain `photos.insert` without it raises this error. Run the notebook from the top, or pass `if_exists='ignore'`. The reset cell drops `rerun_demo`.
-
-### A long traceback after stopping a cell
-
-Stopping the chunked insert prints a `KeyboardInterrupt` traceback, and sometimes `Task exception was never retrieved` lines. Both come from the interrupt. Run `photos.count()` to see the rows that were saved.
+A row with that `name` is already in the table, usually because the insert cell ran twice. Pass `if_exists='ignore'` to skip those rows, as the notebook's second insert does, or run the notebook from the top. The reset cell drops `rerun_demo`.
